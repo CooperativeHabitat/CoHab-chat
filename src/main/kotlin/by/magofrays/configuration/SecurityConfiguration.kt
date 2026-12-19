@@ -107,7 +107,7 @@ class SecurityConfiguration(
                         mono { hasPermission(authentication, request.familyId, "DELETE_MESSAGE") }
                     }
 
-                    .route("api.family.messages.{familyId}")
+                    .route("api.family.chat.{familyId}.messages")
                     .access { authentication, context ->
                         val familyId = context.variables["familyId"] as String
                         mono { hasPermission(authentication, UUID.fromString(familyId), "SHOW_CHAT") }
@@ -131,7 +131,7 @@ class SecurityConfiguration(
         permission: String
     ): AuthorizationDecision {
         val auth = monoAuth.awaitSingle()
-        if (!auth.isAuthenticated) {
+        if (!auth.isAuthenticated || auth.authorities.none { it.authority == "SCOPE_VERIFIED_USER" }) {
             return AuthorizationDecision(false)
         }
         val jwt = auth.principal as? Jwt ?: return AuthorizationDecision(false)
@@ -140,7 +140,7 @@ class SecurityConfiguration(
         val key = "family:accesses::$familyId:$memberId"
         try {
             val accesses = getAccessesFromCache(key)
-            return AuthorizationDecision(accesses.any { it == permission } && jwt.getClaim<List<String>>("scope")?.firstOrNull().equals("USER"))
+            return AuthorizationDecision(permission in accesses)
         } catch (ex: Exception) {
             log.info("Exception occurred during checking accesses: {}", ex.message)
             return AuthorizationDecision(false)
@@ -150,6 +150,6 @@ class SecurityConfiguration(
 
     private suspend fun getAccessesFromCache(key: String): List<String> {
         return reactiveRedisTemplate.opsForValue().get(key)
-            .onErrorReturn(emptyList()).awaitSingle()
+            .onErrorReturn(emptyList()).defaultIfEmpty(emptyList()).awaitSingle()
     }
 }
