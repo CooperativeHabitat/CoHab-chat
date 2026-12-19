@@ -81,9 +81,9 @@ class SecurityConfiguration(
                 authz
                     .setup().permitAll()
                     .route("api.notification.notifications")
-                    .hasAuthority("SCOPE_USER")
+                    .hasAuthority("SCOPE_VERIFIED_USER")
                     .route("api.notification.stream")
-                    .hasAuthority("SCOPE_USER")
+                    .hasAuthority("SCOPE_VERIFIED_USER")
                     .route("api.family.chat.{familyId}.stream")
                     .access { authentication, context ->
                         val familyId = context.variables["familyId"] as String
