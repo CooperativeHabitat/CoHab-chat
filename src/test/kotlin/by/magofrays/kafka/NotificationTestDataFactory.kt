@@ -8,7 +8,16 @@ object NotificationTestDataFactory {
     fun familyNotification() = NotificationDto(
         from = "FamilyService",
         recipient = UUID.randomUUID(),
-        message = "Семья Тестовая:\nПользователь вышел из семьи",
+        message = "Семья Проверка сериализации CoHab:\nСемья была создана",
         createdAt = Instant.parse("2026-04-15T10:20:30.123456Z")
     )
+
+    fun familyNotificationPayload(recipient: UUID): ByteArray = """
+        {
+          "message": "Семья Проверка сериализации CoHab:\nСемья была создана",
+          "from": "FamilyService",
+          "recipient": "$recipient",
+          "createdAt": "2026-04-15T10:20:30.123456000Z"
+        }
+    """.trimIndent().toByteArray(Charsets.UTF_8)
 }

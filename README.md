@@ -16,3 +16,5 @@
 Для локальной сборки нужен JDK 25. Команда `./gradlew check bootJar` запускает тесты с Kafka и TimescaleDB через Testcontainers. Для сборки образа используйте `docker build -t cohab-chat .`. Gradle Wrapper запускается на JDK 25, готовый JAR работает на JRE 25.
 
 CoHab-chat читает уведомления из топика `notification` группой `cohab.chat`. Адрес брокера задаётся через `KAFKA_BOOTSTRAP_SERVERS`. Уведомление сохраняется в истории перед отправкой подключённому клиенту по RSocket. Повторное чтение одной записи Kafka не добавляет дубль в историю.
+
+Основной сервис отправляет ключ события отдельно от JSON. В JSON передаются `message`, `from`, `recipient` и `createdAt` в формате ISO 8601. CoHab-chat читает JSON в собственный `NotificationDto`, игнорируя имя класса продьюсера из Kafka-заголовка `__TypeId__`.

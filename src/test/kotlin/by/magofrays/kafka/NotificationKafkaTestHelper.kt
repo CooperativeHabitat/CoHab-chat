@@ -11,13 +11,13 @@ import org.apache.kafka.clients.producer.ProducerConfig
 import org.apache.kafka.clients.producer.ProducerRecord
 import org.apache.kafka.clients.producer.RecordMetadata
 import org.apache.kafka.common.TopicPartition
+import org.apache.kafka.common.header.Headers
 import org.apache.kafka.common.header.internals.RecordHeaders
 import org.apache.kafka.common.serialization.ByteArraySerializer
 import org.apache.kafka.common.serialization.StringSerializer
 import org.awaitility.Awaitility.await
 import org.springframework.data.domain.PageRequest
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry
-import org.springframework.kafka.support.serializer.JacksonJsonSerializer
 import java.time.Duration
 import java.util.concurrent.TimeUnit.SECONDS
 
@@ -31,20 +31,17 @@ class NotificationKafkaTestHelper(
 
     fun publish(notification: NotificationDto): RecordMetadata {
         val headers = RecordHeaders()
-        val payload = JacksonJsonSerializer<NotificationDto>().use {
-            requireNotNull(it.serialize(TOPIC, headers, notification))
-        }
-        headers.remove("__TypeId__")
-        headers.add("__TypeId__", "by.magofrays.dto.response.NotificationMessage".toByteArray())
+            .add("__TypeId__", "by.magofrays.dto.response.NotificationMessage".toByteArray())
+        val payload = NotificationTestDataFactory.familyNotificationPayload(notification.recipient)
         return publish(payload, headers)
     }
 
     fun publishMalformedRecord() = publish("{\"recipient\":\"not-a-uuid\"}".toByteArray(), RecordHeaders())
 
-    private fun publish(payload: ByteArray, headers: RecordHeaders): RecordMetadata {
+    private fun publish(payload: ByteArray, headers: Headers): RecordMetadata {
         val properties = mapOf(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG to bootstrapServers)
         return KafkaProducer(properties, StringSerializer(), ByteArraySerializer()).use { producer ->
-            producer.send(ProducerRecord(TOPIC, 0, "leave-family", payload, headers)).get(10, SECONDS)
+            producer.send(ProducerRecord(TOPIC, 0, "create-family", payload, headers)).get(10, SECONDS)
         }
     }
 
